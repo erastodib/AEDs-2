@@ -1,0 +1,5 @@
+:set tabstop=4
+:set noexpandtab
+:%retab!
+:set tabstop=8
+
