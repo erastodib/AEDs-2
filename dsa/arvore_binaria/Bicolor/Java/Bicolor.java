@@ -5,105 +5,147 @@ import java.util.Random;
 public class Bicolor {
     // NODE
     private static class Node {
-        int data;
-	boolean color; //True = RED, False = BLACK
-        Node left, right;
+        private int data;
+        private boolean color; // true = RED, false = BLACK
+        private Node left, right;
 
-        Node(int value) {
-            data = value;
-            left = right = null;
-            lvl = 0;
+        // Node Constructors
+        public Node(int data) {
+            this(data, false, null, null); // Black by default
+        }
+
+        public Node(int data, boolean color) {
+            this(data, color, null, null);
+        }
+
+        public Node(int data, boolean color, Node left, Node right) {
+            this.data = data;
+            this.color = color;
+            this.left = left;
+            this.right = right;
         }
     }
 
     private Node root;
 
-    private static int getLvl(Node n) {
-        return (n == null) ? -1 : n.lvl;
+    public Bicolor() {
+        this.root = null;
     }
 
-    private static void setLvl(Node n) {
-        if (n != null)
-            n.lvl = 1 + Math.max(getLvl(n.left), getLvl(n.right));
-    }
-
-    // Balance factor = height(right) - height(left)
-    private static int getBF(Node n) {
-        return (n == null) ? 0 : getLvl(n.right) - getLvl(n.left);
-    }
-
-    public AVL_Tree() {
-        root = null;
-    }
-
-    // INSERT (RECURSIVE)
+    // INSERT (empty)
     public void insert(int x) throws Exception {
-        root = insert(x, root);
-    }
-
-    private Node insert(int x, Node n) throws Exception {
-        if (n == null) {
-            n = new Node(x);
-        } else if (x < n.data) {
-            n.left = insert(x, n.left);
-        } else if (x > n.data) {
-            n.right = insert(x, n.right);
+        if (root == null) {
+            root = new Node(x); // The root is always black
         } else {
-            throw new Exception("Duplicate element!");
+            insert(x, null, null, null, root);
         }
 
-        return balance(n);
+        root.color = false; // black
+    }
+
+    // INSERT (recursive)
+    private void insert(int x, Node ggp, Node gp, Node p, Node n) throws Exception {
+        if (n == null) {
+            if (x < p.data) {
+                n = p.left = new Node(x, true); // red
+            } else {
+                n = p.right = new Node(x, true); // red
+            }
+
+            // Re-balances if the parent is also red (consecutive RED nodes are not allowed)
+            if (p.color) {
+                balance(ggp, gp, p, n);
+            }
+        } else {
+            if (is4Node(n)) {
+                fragment(n);
+                if (n == root) {
+                    n.color = false;
+                } else if (p != null && p.color) {
+                    balance(ggp, gp, p, n);
+                }
+            }
+
+            if (x < n.data) {
+                insert(x, gp, p, n, n.left);
+            } else if (x > n.data) {
+                insert(x, gp, p, n, n.right);
+            } else {
+                throw new Exception("Duplicate element!");
+            }
+        }
     }
 
     // BALANCE
-    private Node balance(Node n) {
-        if (n == null)
-            return null;
-
-        int bf = getBF(n);
-
-        if (bf > 1) { // right-heavy
-            if (getBF(n.right) < 0) // right-left case
-                n.right = rotateRight(n.right);
-
-            n = rotateLeft(n);
-        } else if (bf < -1) { // left-heavy
-            if (getBF(n.left) > 0) // left-right case
-                n.left = rotateLeft(n.left);
-
-            n = rotateRight(n);
-        } else {
-            setLvl(n);
+    private void balance(Node ggp, Node gp, Node p, Node n) {
+        if (gp == null || p == null) {
+            return;
         }
 
-        return n;
+        if (p.data > gp.data) {
+            if (n.data > p.data) {
+                gp = rotateLeft(gp);
+            } else {
+                gp = rotateRightLeft(gp);
+            }
+        } else {
+            if (n.data < p.data) {
+                gp = rotateRight(gp);
+            } else {
+                gp = rotateLeftRight(gp);
+            }
+        }
+
+        if (ggp == null) {
+            root = gp;
+        } else if (gp.data < ggp.data) {
+            ggp.left = gp;
+        } else {
+            ggp.right = gp;
+        }
+
+        gp.color = false; // central element: black
+        if (gp.left != null) {
+            gp.left.color = true;
+        }
+        if (gp.right != null) {
+            gp.right.color = true;
+        }
     }
 
     // ROTATIONS
     private Node rotateLeft(Node n) {
-        Node nRight = n.right;
-        Node nRightLeft = nRight.left;
-
-        nRight.left = n;
-        n.right = nRightLeft;
-
-        setLvl(n);
-        setLvl(nRight);
-
-        return nRight;
+        Node child = n.right;
+        n.right = child.left;
+        child.left = n;
+        return child;
     }
 
     private Node rotateRight(Node n) {
-        Node nLeft = n.left;
-        Node nLeftRight = n.left.right;
+        Node child = n.left;
+        n.left = child.right;
+        child.right = n;
+        return child;
+    }
 
-        nLeft.right = n;
-        n.left = nLeftRight;
+    private Node rotateRightLeft(Node n) {
+        n.right = rotateRight(n.right);
+        return rotateLeft(n);
+    }
 
-        setLvl(n);
-        setLvl(nLeft);
+    private Node rotateLeftRight(Node n) {
+        n.left = rotateLeft(n.left);
+        return rotateRight(n);
+    }
 
-        return nLeft;
+    private boolean is4Node(Node n) {
+        return (n.left != null && n.right != null && n.left.color && n.right.color);
+    }
+
+    private void fragment(Node n) { // Assuming n is a 4-node
+        n.color = true;
+        n.left.color = false;
+        n.right.color = false;
     }
 
     // SEARCH (ITERATIVE)
@@ -116,44 +158,6 @@ public class Bicolor {
 
         return n != null;
     }
-
-    // REMOVE
-    public void remove(int x) throws Exception {
-        root = remove(x, root);
-    }
-
-    private Node remove(int x, Node n) throws Exception {
-        if (n == null) {
-            throw new Exception("Not found!");
-        } else if (x < n.data) {
-            n.left = remove(x, n.left);
-        } else if (x > n.data) {
-            n.right = remove(x, n.right);
-        } else if (n.right == null) {
-            n = n.left;
-        } else if (n.left == null) {
-            n = n.right;
-        } else {
-            n.left = maxLeft(n, n.left);
-        }
-
-        return balance(n);
-    }
-
-    // Removes the maximum node from the left subtree
-    // and copies its value to i.
-    private Node maxLeft(Node i, Node j) {
-        if (j.right == null) {
-            i.data = j.data;
-            j = j.left;
-        } else {
-            j.right = maxLeft(i, j.right);
-        }
-
-        return balance(j);
-    }
-
-    // TREE TRAVERSALS
 
     // IN-ORDER
     public void inOrder() {
@@ -194,34 +198,32 @@ public class Bicolor {
         }
     }
 
-    // TREE HEIGHT (O(1) using stored node heights)
+    // TREE HEIGHT
     // Empty tree = -1; leaf = 0
     public int getHeight() {
-        return getLvl(root);
+        return getHeight(root);
+    }
+
+    private int getHeight(Node n) {
+        if (n == null) {
+            return -1;
+        }
+        int leftH = getHeight(n.left);
+        int rightH = getHeight(n.right);
+        return 1 + Math.max(leftH, rightH);
     }
 
     // GET MAXIMUM
     public int getMax() throws Exception {
-        if (root == null)
+        if (root == null) {
             throw new Exception("Árvore vazia!");
+        }
 
         Node n = root;
 
-        while (n.right != null)
+        while (n.right != null) {
             n = n.right;
-
-        return n.data;
-    }
-
-    // GET MINIMUM
-    public int getMin() throws Exception {
-        if (root == null)
-            throw new Exception("Árvore vazia!");
-
-        Node n = root;
-
-        while (n.left != null)
-            n = n.left;
+        }
 
         return n.data;
     }
@@ -234,23 +236,54 @@ public class Bicolor {
         ArrayList<Integer> available = new ArrayList<>();
 
         for (int value = 0; value < 100; value++) {
-            if (!searchIt(value))
+            if (!searchIt(value)) {
                 available.add(value);
+            }
         }
 
-        if (available.size() < 30)
+        if (available.size() < 30) {
             throw new IllegalStateException(
                 "Not enough unused values in [0, 99] to add 30 nodes."
             );
+        }
 
         Collections.shuffle(available, new Random(0));
 
-        for (int i = 0; i < 30; i++)
+        for (int i = 0; i < 30; i++) {
             insert(available.get(i));
+        }
     }
 
     // MAIN
     public static void main(String[] args) {
         Bicolor bicolor = new Bicolor();
+
+        try {
+            bicolor.randomTree();
+
+            System.out.print("In-order: ");
+            bicolor.inOrder();
+            System.out.println();
+
+            System.out.print("Pre-order: ");
+            bicolor.preOrder();
+            System.out.println();
+
+            System.out.print("Post-order: ");
+            bicolor.postOrder();
+            System.out.println();
+
+            System.out.println("Altura: " + bicolor.getHeight());
+            System.out.println("Máximo: " + bicolor.getMax());
+            System.out.println("Contém 42? " + bicolor.searchIt(42));
+            System.out.println("Contém 999? " + bicolor.searchIt(999));
+
+            // Teste de duplicata
+            int existente = bicolor.getMax();
+            System.out.println("Tentando inserir duplicata (" + existente + ")...");
+            bicolor.insert(existente);
+        } catch (Exception e) {
+            System.out.println("Exceção capturada: " + e.getMessage());
+        }
     }
 }
