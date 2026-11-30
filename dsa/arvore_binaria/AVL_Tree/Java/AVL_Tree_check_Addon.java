@@ -6,11 +6,11 @@ import java.util.TreeSet;
 public class AVL_Tree_check_Addon {
     // NODE
     private static class Node {
-        int data;
-        Node left, right;
-        int lvl; // height: empty subtree = -1; leaf = 0
+        private int data;
+        private Node left, right;
+        private int lvl; // height: empty subtree = -1; leaf = 0
 
-        Node(int value) {
+        public Node(int value) {
             data = value;
             left = right = null;
             lvl = 0;

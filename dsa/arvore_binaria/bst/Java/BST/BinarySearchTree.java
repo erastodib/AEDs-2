@@ -4,10 +4,10 @@ public class BinarySearchTree {
 
     // NODE
     private static class Node {
-        int data;
-        Node left, right;
+        private int data;
+        private Node left, right;
 
-        Node(int value) {
+        public Node(int value) {
             this.data = value;
         }
     }

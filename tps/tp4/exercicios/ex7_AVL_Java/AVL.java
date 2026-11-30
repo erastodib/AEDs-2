@@ -163,7 +163,7 @@ public class AVL {
 
 	// FB = altura(dir) - altura(esq)
 	private static int getFB(No n){
-		return (n = null) ? 0 : getLvl(n.dir) - getLvl(n.esq);
+		return (n == null) ? 0 : getLvl(n.dir) - getLvl(n.esq);
 	}
 
 	public AVL(){
@@ -175,7 +175,7 @@ public class AVL {
 
 	private No inserir(Veiculo x, No n){
 		if (n == null)
-			n = new No(x);
+			return new No(x);
 
 		int tmp = comparar(x.modelo, n.veiculo.modelo);
 		if (tmp < 0)
@@ -192,23 +192,50 @@ public class AVL {
 	private No balancear(No n){
 		if (n == null) return null;
 
-		int FB = getFB(n);
+		int fb = getFB(n);
 
 		if (fb > 1){ //desbalanceada à direita
 			if (getFB(n.dir) < 0) // dir-esq
 				n.dir = rotacionarDir(n.dir);
 
-			n.rotacionarEsq(n);
+			n = rotacionarEsq(n);
 		} else if (fb < -1){ //desbalanceada à esquerda
 			if (getFB(n.esq) > 0) //esq-dir
 				n.esq = rotacionarEsq(n.esq);
 
-			n.rotacionarDir(n);
+			n = rotacionarDir(n);
 		} else {
 			setLvl(n);
 		}
 
 		return n;
+	}
+
+	// ROTAÇÕES
+	private No rotacionarEsq(No n){
+		No nDir = n.dir;
+		No nDirEsq = nDir.esq;
+
+		nDir.esq = n;
+		n.dir = nDirEsq;
+
+		setLvl(n);
+		setLvl(nDir);
+
+		return nDir;
+	}
+
+	private No rotacionarDir(No n){
+		No nEsq = n.esq;
+		No nEsqDir = nEsq.dir;
+
+		nEsq.dir = n;
+		n.esq = nEsqDir;
+
+		setLvl(n);
+		setLvl(nEsq);
+
+		return nEsq;
 	}
 
 	// PESQUISAR (ITERATIVO)	
@@ -265,7 +292,7 @@ public class AVL {
 
 
 		// Instanciar e popular árvore de acordo com a entrada de pub.in
-		BST arvore = new BST();
+		AVL arvore = new AVL();
 
 		Scanner scanner = new Scanner(System.in);
 
@@ -277,6 +304,7 @@ public class AVL {
 			if (id != -1){
 				for (int i = 0; i < veiculos.length; i++){
 					if (veiculos[i] != null && veiculos[i].getId() == id){
+			
 						arvore.inserir(veiculos[i]);
 						break;
 					}
